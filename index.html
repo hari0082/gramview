@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gramview</title>
+<meta name="theme-color" content="#1A1919">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="gramview">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: venlig, rolig, trin for trin, som en god app
+   IDEA: Velvet Fade: kulsort flade med et dybt amaranth-skær
+   PICTURE: dit eget feed, live, på sort
+   COLOUR and TYPE: Carbon Black #1A1919 (hoved), Amaranth #6E1E3B, Bone #E8DFD0; Archivo bred
+   LAYOUT: én smal kolonne, stepper i toppen, store knapper i bunden */
+:root{color-scheme:dark;--blk:#1A1919;--bord:#6E1E3B;--coral:#E8DFD0;--mauve:#C79AA8;--bg:#1A1919;--ink:#E8DFD0;--soft:rgba(232,223,208,.06);--line:rgba(232,223,208,.16);--mute:rgba(232,223,208,.66);--acc:#E8DFD0;--acc2:rgba(110,30,59,.55);--on:#6E1E3B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(90% 38% at 70% 0%,rgba(110,30,59,.55),transparent 70%),radial-gradient(70% 30% at 10% 100%,rgba(110,30,59,.28),transparent 70%),#1A1919}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;font-stretch:125%;letter-spacing:-.02em}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-v="home">
+<style>
+.top{position:sticky;top:0;z-index:5;background:rgba(26,25,25,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);padding:12px max(4vw,16px) 10px}
+.brand{display:flex;align-items:center;gap:12px;max-width:560px;margin:auto}.cnt{margin-left:auto}
+.logo{background:none;border:0;padding:0;cursor:pointer}
+.mb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(232,223,208,.08);display:grid;place-items:center;cursor:pointer}
+body:not([data-v=feed]) .bar,body:not([data-v=feed]) .nav{display:none}
+body:not([data-v=feed]) main{padding-bottom:48px}
+.logo{font-weight:700;font-size:21px;font-stretch:125%;letter-spacing:-.02em;color:var(--ink)}.logo b{color:var(--mauve);font-weight:700}
+.cnt{font-size:14px;color:var(--mute)}
+.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:560px;margin:10px auto 0}
+.bar i{height:5px;border-radius:9px;background:rgba(232,223,208,.14);transition:background .3s}.bar i.on{background:var(--mauve)}
+main{max-width:560px;margin:auto;padding:20px max(4vw,16px) 120px}
+.step{display:none}.step.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.step h2{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:8px 0 18px}
+.drop{display:grid;place-items:center;gap:14px;text-align:center;border:2px dashed rgba(232,223,208,.35);border-radius:22px;padding:26px 16px;cursor:pointer;background:var(--soft);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.drop:hover,.drop:focus-within{border-color:var(--acc)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border-radius:999px;border:0;background:var(--coral);color:var(--on);font-weight:600;font-size:17px;cursor:pointer;box-shadow:0 6px 24px rgba(110,30,59,.45)}
+.btn.ghost{background:rgba(232,223,208,.1);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.seg button:focus-visible,.thumb:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tip{display:flex;gap:10px;background:var(--acc2);border-radius:14px;padding:12px 14px;font-size:15px;margin-top:16px}
+.tip b{color:var(--coral)}
+.small{font-size:14px;color:var(--mute)}
+</style>
+<header class="top">
+  <div class="brand"><button class="logo" id="bHome" aria-label="Til menuen">gram<b>view</b></button><div class="cnt" id="cnt"></div>
+    <button class="mb" id="bMenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+  <div class="bar" id="bar"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+</header>
+<main>
+
+<style>
+.menu{display:grid;gap:14px}
+.mcard{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:center;text-align:left;padding:18px;border-radius:22px;border:1px solid var(--line);background:var(--soft);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;transition:transform .15s}
+.mcard:hover{transform:translateY(-2px)}.mcard:focus-visible{outline:3px solid var(--mauve);outline-offset:2px}
+.mcard b{display:block;font-size:19px;font-weight:600}.mcard span{display:block;color:var(--mute);font-size:15px;margin-top:2px}
+</style>
+<section class="step on" id="home">
+  <h2>Hvad vil du tjekke?</h2>
+  <p class="lead">Se dine billeder, før du poster dem. Alt bliver på din telefon.</p>
+  <div class="menu">
+    <button class="mcard" data-go="feed">
+      <svg width="76" height="92" viewBox="0 0 76 92" aria-hidden="true"><rect x="1" y="1" width="74" height="90" rx="12" fill="var(--bord)" stroke="var(--ink)" stroke-width="2"/><g fill="rgba(232,223,208,.3)"><rect x="8" y="18" width="18" height="24"/><rect x="29" y="18" width="18" height="24" fill="var(--coral)"/><rect x="50" y="18" width="18" height="24"/><rect x="8" y="45" width="18" height="24"/><rect x="29" y="45" width="18" height="24"/><rect x="50" y="45" width="18" height="24"/></g><rect x="8" y="8" width="30" height="5" rx="2.5" fill="rgba(232,223,208,.3)"/></svg>
+      <div><b>Feed-preview</b><span>Se nye opslag i dit grid ud fra et screenshot af din profil.</span></div>
+    </button>
+    <button class="mcard" data-go="post">
+      <svg width="76" height="92" viewBox="0 0 76 92" aria-hidden="true"><rect x="1" y="1" width="74" height="90" rx="12" fill="var(--bord)" stroke="var(--ink)" stroke-width="2"/><rect x="8" y="16" width="44" height="55" rx="3" fill="var(--coral)"/><rect x="55" y="16" width="20" height="55" rx="3" fill="rgba(232,223,208,.3)"/><g fill="rgba(232,223,208,.45)"><circle cx="30" cy="80" r="2.5" fill="var(--coral)"/><circle cx="38" cy="80" r="2.5"/><circle cx="46" cy="80" r="2.5"/></g></svg>
+      <div><b>Opslag-preview</b><span>Sæt op til 10 billeder i rækkefølge og swipe igennem dem som på Instagram.</span></div>
+    </button>
+  </div>
+</section>
+
+<section class="step" id="s1">
+  <h2>Tag et screenshot af din profil</h2>
+  <p class="lead">Åbn Instagram, gå til din profil og tag et screenshot, så den første række billeder er med. Upload det her.</p>
+  <label class="drop">
+    <svg width="120" height="170" viewBox="0 0 120 170" aria-hidden="true">
+      <rect x="6" y="4" width="108" height="162" rx="18" fill="var(--bord)" stroke="var(--ink)" stroke-width="3"/>
+      <circle cx="30" cy="34" r="11" fill="var(--line)"/><rect x="48" y="27" width="50" height="6" rx="3" fill="var(--line)"/><rect x="48" y="38" width="34" height="6" rx="3" fill="var(--line)"/>
+      <rect x="18" y="56" width="84" height="10" rx="5" fill="var(--line)"/>
+      <g fill="var(--line)"><rect x="12" y="78" width="31" height="41"/><rect x="45" y="78" width="30" height="41" fill="var(--coral)"/><rect x="77" y="78" width="31" height="41"/><rect x="12" y="121" width="31" height="36"/><rect x="45" y="121" width="30" height="36"/><rect x="77" y="121" width="31" height="36"/></g>
+    </svg>
+    <span class="btn">Vælg screenshot</span>
+    <span class="small">Billedet bliver på din telefon. Intet uploades til en server.</span>
+    <input type="file" accept="image/*" id="fShot">
+  </label>
+  <button class="btn ghost" id="resume" hidden style="width:100%;margin-top:14px">Fortsæt dit sidste udkast</button>
+</section>
+
+<style>
+.view{position:relative;background:var(--soft);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:18px;padding:10px;display:grid;place-items:center}
+.view canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;border-radius:10px}
+.ctl{display:grid;gap:14px;margin-top:16px}
+.ctl label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:44px;border:0;border-radius:10px;background:none;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--bord);box-shadow:0 2px 8px rgba(0,0,0,.25);color:var(--ink)}
+</style>
+<section class="step" id="s2">
+  <h2>Passer rammerne?</h2>
+  <p class="lead">Vi har fundet dit grid. De lyse rammer skal ligge præcis på dine billeder. Ellers justerer du med skyderne.</p>
+  <div class="view"><canvas id="cGrid"></canvas></div>
+  <div class="ctl">
+    <label>Toppen af griddet<input type="range" id="rTop" min="0" max="100" step="1"></label>
+    <label>Hvor billedet stopper (over menulinjen)<input type="range" id="rCut" min="0" max="100" step="1"></label>
+    <div><div style="font-weight:600;font-size:15px;margin-bottom:6px">Billedformat i griddet</div>
+      <div class="seg" id="segRatio"><button data-v="1.3333">Høje (3:4)</button><button data-v="1">Firkantede (1:1)</button></div></div>
+  </div>
+</section>
+
+<section class="step" id="s3">
+  <h2>Har du fastgjorte opslag?</h2>
+  <p class="lead">Fastgjorte opslag bliver liggende først. Dine nye billeder lander lige efter dem. Opslag med en nål øverst i hjørnet er fastgjorte.</p>
+  <div class="view"><canvas id="cPin"></canvas></div>
+  <div class="ctl"><div class="seg" id="segPin"><button data-v="0">Ingen</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
+</section>
+
+<style>
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.thumb{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--soft);cursor:grab;touch-action:manipulation}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.thumb span{position:absolute;left:5px;top:5px;min-width:24px;height:24px;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.thumb.sel{box-shadow:0 0 0 3px var(--coral)}
+.thumb.ghost{opacity:.35}
+.add{aspect-ratio:3/4;border:2px dashed rgba(232,223,208,.35);border-radius:10px;display:grid;place-items:center;font-size:30px;color:var(--mute);cursor:pointer;position:relative}
+.add input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.edit{display:none;gap:10px;margin-top:12px;background:var(--soft);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:14px;padding:12px}
+.edit.on{display:grid}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.row .btn{min-height:44px;font-size:15px;padding:0 10px}
+.pv{margin-top:18px;border-radius:18px;overflow:hidden;background:#000;line-height:0;box-shadow:0 18px 50px rgba(20,6,20,.55)}
+.pv canvas,.pv img{width:100%;height:auto;display:block}
+.pvh{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px}
+.pvh h3{margin:0;font-size:18px}
+</style>
+<section class="step" id="s4">
+  <h2>Læg dine nye billeder ind</h2>
+  <p class="lead">Vælg de billeder, du vil poste. Træk i dem for at ændre rækkefølgen. Tryk på et billede for at flytte udsnittet.</p>
+  <div class="strip" id="strip"></div>
+  <div class="edit" id="edit">
+    <label style="display:grid;gap:4px;font-weight:600;font-size:15px">Udsnit: op og ned<input type="range" id="rFy" min="0" max="100"></label>
+    <label style="display:grid;gap:4px;font-weight:600;font-size:15px">Udsnit: venstre og højre<input type="range" id="rFx" min="0" max="100"></label>
+    <div class="row"><button class="btn ghost" id="bL">← Flyt</button><button class="btn ghost" id="bR">Flyt →</button><button class="btn ghost" id="bDel">Fjern</button></div>
+  </div>
+  <div class="pvh"><h3>Sådan ser dit feed ud</h3><span class="small" id="pvn"></span></div>
+  <div class="pv"><canvas id="cPv"></canvas></div>
+</section>
+
+<style>
+.order{display:grid;gap:8px;margin-top:10px;padding:0;list-style:none}
+.order li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;background:var(--soft);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:12px;padding:8px}
+.order img{width:44px;height:58px;object-fit:cover;border-radius:6px}
+.acts{display:grid;gap:10px;margin-top:16px}
+</style>
+<section class="step" id="s5">
+  <h2>Dit nye feed</h2>
+  <p class="lead">Gem billedet, eller send det til en ven, før du poster.</p>
+  <div class="pv"><img id="final" alt="Preview af dit feed med de nye billeder"></div>
+  <div class="acts">
+    <button class="btn" id="bSave">Gem billede</button>
+    <p class="small" id="saveHint" style="margin:0;text-align:center">Du kan også holde fingeren på billedet og vælge Gem.</p>
+  </div>
+  <h3 style="margin:24px 0 0;font-size:18px">Post i denne rækkefølge</h3>
+  <p class="small" style="margin:4px 0 0">Det sidste opslag, du poster, havner øverst. Derfor starter du nedefra.</p>
+  <ol class="order" id="order"></ol>
+  <button class="btn ghost" id="bNew" style="width:100%;margin-top:18px">Start forfra</button>
+</section>
+
+<style>
+.pcount{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.post{margin-top:14px;background:#0c0c12;color:#f3f3f3;border-radius:20px;overflow:hidden;box-shadow:0 18px 50px rgba(20,6,20,.55)}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:600;font-size:15px}
+.av{width:34px;height:34px;border-radius:50%;background:conic-gradient(#6E1E3B,#E8DFD0,#C79AA8,#6E1E3B);padding:2px;flex:none}.av i{display:block;width:100%;height:100%;border-radius:50%;background:#2a2a36;border:2px solid #0c0c12}
+.cw{position:relative}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;outline:0}.car::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;background:#1b1b24;position:relative;display:grid;place-items:center;color:#8b8b99;font-size:15px}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;font-weight:500;padding:3px 10px;border-radius:999px}
+.arr{position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#111;font-size:18px;display:grid;place-items:center;cursor:pointer}
+.arr.l{left:10px}.arr.r{right:10px}.arr[hidden]{display:none}
+.icons{display:flex;gap:16px;align-items:center;padding:10px 14px 4px;position:relative}.icons svg{stroke:#f3f3f3;fill:none;stroke-width:1.8}
+.dots{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:#55555f}.dots i.on{background:#E8DFD0}
+.capt{padding:6px 14px 16px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.fld{display:grid;gap:6px;font-weight:600;font-size:15px}
+.fld input,.fld textarea{font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:rgba(232,223,208,.08);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fld textarea{min-height:76px;resize:vertical}
+.cover{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;margin-top:16px;background:var(--soft);border-radius:16px;padding:12px}
+.cover div.ct{aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#1b1b24;position:relative}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sheet{margin-top:12px;border-radius:14px;overflow:hidden;line-height:0}.sheet img{width:100%;height:auto}
+</style>
+<section class="step" id="p1">
+  <h2>Se dit opslag før du poster</h2>
+  <p class="lead">Vælg op til 10 billeder. Træk i dem for at ændre rækkefølgen, og swipe igennem opslaget nedenfor.</p>
+  <div class="pcount"><b style="font-weight:600">Dine billeder</b><span class="small" id="pcnt">0 af 10</span></div>
+  <div class="strip" id="pstrip"></div>
+  <p class="err" id="perr" hidden></p>
+  <div class="edit" id="pedit">
+    <label style="display:grid;gap:4px;font-weight:600;font-size:15px">Udsnit: op og ned<input type="range" id="pFy" min="0" max="100"></label>
+    <label style="display:grid;gap:4px;font-weight:600;font-size:15px">Udsnit: venstre og højre<input type="range" id="pFx" min="0" max="100"></label>
+    <div class="row"><button class="btn ghost" id="pL">← Flyt</button><button class="btn ghost" id="pR">Flyt →</button><button class="btn ghost" id="pDel">Fjern</button></div>
+  </div>
+  <div class="ctl">
+    <div><div style="font-weight:600;font-size:15px;margin-bottom:6px">Format (gælder alle billeder i opslaget)</div>
+      <div class="seg" id="pRatio"><button data-v="4/5">4:5</button><button data-v="3/4">3:4</button><button data-v="1/1">1:1</button></div></div>
+  </div>
+
+  <div class="pvh"><h3>Sådan ser opslaget ud</h3><span class="small">Swipe</span></div>
+  <article class="post">
+    <div class="ph"><span class="av"><i></i></span><span id="pName">dit_brugernavn</span></div>
+    <div class="cw"><div class="car" id="car" tabindex="0" aria-label="Billeder i opslaget"></div>
+      <span class="badge" id="pBadge" hidden></span>
+      <button class="arr l" id="aL" aria-label="Forrige" hidden>‹</button><button class="arr r" id="aR" aria-label="Næste" hidden>›</button></div>
+    <div class="icons">
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3.2-6.4L20 4l-.8 4A8 8 0 0 1 20 12z"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="M21 4 3 11l7 2 2 7z"/></svg>
+      <span class="dots" id="dots"></span>
+      <svg width="24" height="24" viewBox="0 0 24 24" style="margin-left:auto"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+    </div>
+    <div class="capt" id="pCapt"></div>
+  </article>
+
+  <div class="ctl">
+    <label class="fld">Brugernavn<input id="iName" placeholder="dit_brugernavn" autocomplete="off"></label>
+    <label class="fld">Tekst til opslaget (valgfri)<textarea id="iCap" placeholder="Skriv din tekst og se hvordan den står under billederne"></textarea></label>
+  </div>
+
+  <div class="cover" id="cover" hidden><div class="ct"><img id="coverImg" alt="Forside i dit feed"></div>
+    <div><b style="font-weight:600">Forsiden i dit feed</b><div class="small">Det første billede vises i dit grid, beskåret som her. Vælg et stærkt billede som nr. 1.</div></div></div>
+
+  <div class="acts">
+    <button class="btn" id="pSave" disabled>Gem oversigt over rækkefølgen</button>
+    <p class="small" id="pHint" style="margin:0;text-align:center"></p>
+  </div>
+  <div class="sheet" id="sheet" hidden><img id="sheetImg" alt="Oversigt over rækkefølgen"></div>
+</section>
+
+</main>
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(26,25,25,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom))}
+.nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.err{color:var(--ink);background:var(--acc2);padding:10px 12px;border-radius:12px;font-weight:600;margin-top:12px}
+</style>
+<nav class="nav"><div><button class="btn ghost" id="bBack">Tilbage</button><button class="btn" id="bNext" disabled>Næste</button></div></nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={step:1,shot:null,shotBlob:null,g:null,pins:0,imgs:[],sel:-1};
+let uid=1;
+const loadImg=b=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(b)});
+
+/* ---------- lager (kun på denne enhed) ---------- */
+const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('gramview',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const kv=async(mode,val,key='draft')=>{try{const db=await idb();return await new Promise(ok=>{const t=db.transaction('kv',mode?'readwrite':'readonly').objectStore('kv');const r=mode?t.put(val,key):t.get(key);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}};
+let saveT;const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{if(!S.shotBlob)return;kv(1,{shot:S.shotBlob,g:S.g,pins:S.pins,imgs:S.imgs.map(i=>({blob:i.blob,fx:i.fx,fy:i.fy}))})},400)};
+
+/* ---------- find griddet i screenshottet ---------- */
+function detect(img){
+  const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const d=x.getImageData(0,0,W,H).data;
+  const at=(px,py)=>(Math.max(0,Math.min(H-1,py|0))*W+Math.max(0,Math.min(W-1,px|0)))*4;
+  const cnt={};let bgKey,best=0;
+  for(let y=H*.12|0;y<H*.55;y+=4){const i=at(3,y),k=(d[i]>>3)+','+(d[i+1]>>3)+','+(d[i+2]>>3);cnt[k]=(cnt[k]||0)+1;if(cnt[k]>best){best=cnt[k];bgKey=i}}
+  const bg=[d[bgKey],d[bgKey+1],d[bgKey+2]];
+  const isBg=(px,py)=>{const i=at(px,py);return Math.abs(d[i]-bg[0])<16&&Math.abs(d[i+1]-bg[1])<16&&Math.abs(d[i+2]-bg[2])<16};
+  const off=Math.max(8,W*.012|0);
+  const sepAt=(sx,y)=>isBg(sx,y)&&(!isBg(sx-off,y)||!isBg(sx+off,y));
+  const colScore=sx=>{let s=0;for(let y=H*.4|0;y<H*.88;y+=3)if(sepAt(sx,y))s++;return s};
+  const findSep=(f0,f1,def)=>{let bx=-1,bs=0;for(let sx=W*f0|0;sx<W*f1;sx++){const s=colScore(sx);if(s>bs){bs=s;bx=sx}}
+    if(bs<15)return[def,def+2];let a=bx,b=bx;while(a>0&&colScore(a-1)>bs*.6)a--;while(b<W-1&&colScore(b+1)>bs*.6)b++;return[a,b+1]};
+  const [a1,b1]=findSep(.3,.37,W/3|0),[a2,b2]=findSep(.63,.7,2*W/3|0);
+  const m1=(a1+b1)>>1,m2=(a2+b2)>>1;let top=-1;
+  for(let y=H*.2|0;y<H*.95&&top<0;y++){let run=0,miss=0,yy=y;while(yy<H&&run<40&&miss<4){if(sepAt(m1,yy)||sepAt(m2,yy)){run++;miss=0}else miss++;yy++}if(run>=40)top=y}
+  if(top<0)top=H*.6|0;
+  const gap=Math.max(1,b1-a1);
+  const rowScore=y=>{let n=0,t=0;for(let px=6;px<W-6;px+=3){t++;if(isBg(px,y)&&(!isBg(px,y-off)||!isBg(px,y+off)))n++}return n/t};
+  const bestRow=(f0,f1)=>{let by=-1,bs=0;for(let y=Math.round(top+a1*f0);y<=top+a1*f1&&y<H;y++){const v=rowScore(y);if(v>bs){bs=v;by=y}}return[by,bs]};
+  const [yt,st]=bestRow(1.25,1.42),[ys,ss]=bestRow(.95,1.06);
+  let ratio=4/3;if(st>=.5&&st>=ss)ratio=(yt-top)/a1;else if(ss>=.5)ratio=(ys-top)/a1;
+  const cut=Math.round(H/W>2?H*.905:H*.93);
+  return{W,H,bg:`rgb(${bg})`,xs:[0,b1,b2],ws:[a1,a2-b1,W-b2],gap,top,cut:Math.max(cut,Math.round(top+a1*ratio)),ratio};
+}
+const rowH=g=>Math.round(g.ws[0]*g.ratio);
+const slot=(g,i)=>{const c=i%3,r=(i/3)|0;return{x:g.xs[c],y:g.top+r*(rowH(g)+g.gap),w:g.ws[c],h:rowH(g)}};
+
+/* ---------- tegn feedet ---------- */
+function drawFeed(cv){
+  const g=S.g,sh=S.shot;cv.width=g.W;cv.height=g.cut;const x=cv.getContext('2d');
+  x.drawImage(sh,0,0,g.W,g.top,0,0,g.W,g.top);x.fillStyle=g.bg;x.fillRect(0,g.top,g.W,g.cut-g.top);
+  const items=[];for(let i=0;i<S.pins;i++)items.push({old:i});S.imgs.forEach(m=>items.push({img:m}));
+  for(let i=S.pins;slot(g,i).y<g.cut;i++)items.push({old:i});
+  for(let i=0;i<items.length;i++){const d=slot(g,i);if(d.y>=g.cut)break;const it=items[i];
+    if(it.old!=null){const s=slot(g,it.old);x.drawImage(sh,s.x,s.y,s.w,s.h,d.x,d.y,d.w,d.h)}
+    else{const im=it.img.el,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(d.w/iw,d.h/ih),sw=d.w/k,shh=d.h/k;
+      x.drawImage(im,(iw-sw)*it.img.fx,(ih-shh)*it.img.fy,sw,shh,d.x,d.y,d.w,d.h)}}
+}
+function drawGrid(){
+  const g=S.g,cv=$('cGrid');cv.width=g.W;cv.height=g.H;const x=cv.getContext('2d');x.drawImage(S.shot,0,0);
+  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,g.cut,g.W,g.H-g.cut);
+  x.strokeStyle='#E8DFD0';x.lineWidth=Math.max(4,g.W/180);
+  for(let i=0;slot(g,i).y<g.cut;i++){const s=slot(g,i);x.strokeRect(s.x+x.lineWidth/2,s.y+x.lineWidth/2,s.w-x.lineWidth,Math.min(s.h,g.cut-s.y)-x.lineWidth)}
+  x.fillStyle='#E8DFD0';x.fillRect(0,g.cut-x.lineWidth,g.W,x.lineWidth*2);
+}
+function drawPins(){
+  const g=S.g,cv=$('cPin'),h=Math.min(rowH(g),g.cut-g.top);cv.width=g.W;cv.height=h;const x=cv.getContext('2d');
+  x.drawImage(S.shot,0,g.top,g.W,h,0,0,g.W,h);x.fillStyle='rgba(0,0,0,.5)';
+  for(let i=S.pins;i<3;i++){const s=slot(g,i);x.fillRect(s.x,0,s.w,h)}
+  x.font=`700 ${g.W/18|0}px Archivo,sans-serif`;x.textAlign='center';x.fillStyle='#fff';
+  for(let i=0;i<S.pins;i++){const s=slot(g,i);x.fillStyle='rgba(110,30,59,.95)';x.beginPath();x.arc(s.x+s.w/2,h/2,g.W/14,0,7);x.fill();x.fillStyle='#E8DFD0';x.fillText('Fast',s.x+s.w/2,h/2+g.W/45)}
+}
+
+/* ---------- trin 4: nye billeder ---------- */
+function renderStrip(){
+  $('strip').innerHTML=S.imgs.map((m,i)=>`<button class="thumb${i===S.sel?' sel':''}" data-i="${i}" aria-label="Billede ${i+1}"><img src="${m.url}" alt=""><span>${i+1}</span></button>`).join('')+
+    `<label class="add" aria-label="Tilføj billeder">+<input type="file" accept="image/*" multiple id="fAdd"></label>`;
+  $('fAdd').onchange=e=>addImgs(e.target.files);
+  const m=S.imgs[S.sel];$('edit').classList.toggle('on',!!m);
+  if(m){$('rFy').value=m.fy*100;$('rFx').value=m.fx*100}
+  $('pvn').textContent=S.imgs.length?`${S.imgs.length} nye opslag`:'';
+  drawFeed($('cPv'));updNav();
+}
+async function addImgs(files){for(const f of files){try{const el=await loadImg(f);S.imgs.push({id:uid++,blob:f,el,url:el.src,fx:.5,fy:.5})}catch(e){}}
+  if(S.sel<0&&S.imgs.length)S.sel=0;renderStrip();persist()}
+
+$('strip').addEventListener('click',e=>{const b=e.target.closest('.thumb');if(!b)return;const i=+b.dataset.i;S.sel=S.sel===i?-1:i;renderStrip()});
+if(window.Sortable)Sortable.create($('strip'),{animation:150,delay:150,delayOnTouchOnly:true,draggable:'.thumb',ghostClass:'ghost',
+  onEnd:e=>{if(e.oldIndex===e.newIndex)return;const selId=S.imgs[S.sel]?.id;const [m]=S.imgs.splice(e.oldIndex,1);S.imgs.splice(e.newIndex,0,m);S.sel=S.imgs.findIndex(v=>v.id===selId);renderStrip();persist()}});
+const mv=d=>{const i=S.sel,j=i+d;if(i<0||j<0||j>=S.imgs.length)return;[S.imgs[i],S.imgs[j]]=[S.imgs[j],S.imgs[i]];S.sel=j;renderStrip();persist()};
+$('bL').onclick=()=>mv(-1);$('bR').onclick=()=>mv(1);
+$('bDel').onclick=()=>{if(S.sel<0)return;S.imgs.splice(S.sel,1);S.sel=Math.min(S.sel,S.imgs.length-1);renderStrip();persist()};
+let raf;const live=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>drawFeed($('cPv')))};
+$('rFy').oninput=e=>{const m=S.imgs[S.sel];if(m){m.fy=e.target.value/100;live();persist()}};
+$('rFx').oninput=e=>{const m=S.imgs[S.sel];if(m){m.fx=e.target.value/100;live();persist()}};
+
+/* ---------- trin 2 og 3 ---------- */
+function syncGridCtl(){const g=S.g;$('rTop').max=g.H;$('rTop').value=g.top;$('rCut').max=g.H;$('rCut').value=g.cut;
+  document.querySelectorAll('#segRatio button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.v-g.ratio)<.01))}
+$('rTop').oninput=e=>{S.g.top=+e.target.value;if(S.g.cut<S.g.top+40)S.g.cut=S.g.top+40;drawGrid();persist()};
+$('rCut').oninput=e=>{S.g.cut=Math.max(S.g.top+40,+e.target.value);drawGrid();persist()};
+$('segRatio').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.g.ratio=+b.dataset.v;syncGridCtl();drawGrid();persist()};
+$('segPin').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.pins=+b.dataset.v;syncPins();persist()};
+const syncPins=()=>{document.querySelectorAll('#segPin button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.pins));drawPins()};
+
+/* ---------- trin 1 ---------- */
+async function useShot(blob,saved){
+  try{S.shot=await loadImg(blob)}catch(e){alertBox('Billedet kunne ikke åbnes. Prøv et andet screenshot.');return}
+  S.shotBlob=blob;S.g=saved||detect(S.shot);go(2);persist();
+}
+const alertBox=t=>{let p=document.querySelector('#s1 .err');if(!p){p=document.createElement('p');p.className='err';$('s1').append(p)}p.textContent=t};
+$('fShot').onchange=e=>{const f=e.target.files[0];if(f){S.imgs=[];S.sel=-1;S.pins=0;useShot(f)}};
+kv(0).then(d=>{if(!d||!d.shot)return;const r=$('resume');r.hidden=false;r.onclick=async()=>{S.pins=d.pins||0;S.imgs=[];
+  for(const m of d.imgs||[]){try{const el=await loadImg(m.blob);S.imgs.push({id:uid++,blob:m.blob,el,url:el.src,fx:m.fx,fy:m.fy})}catch(e){}}
+  S.sel=S.imgs.length?0:-1;await useShot(d.shot,d.g);if(S.imgs.length)go(4)}});
+
+/* ---------- trin 5 ---------- */
+let outBlob=null;
+function renderFinal(){
+  const cv=document.createElement('canvas');drawFeed(cv);
+  cv.toBlob(b=>{outBlob=b;$('final').src=URL.createObjectURL(b)},'image/png');
+  const n=S.imgs.length;$('order').innerHTML=S.imgs.slice().reverse().map((m,k)=>`<li><img src="${m.url}" alt=""><div><b>${k+1}. post</b><div class="small">Billede ${n-k} i griddet${k===n-1?', ender øverst':''}</div></div></li>`).join('');
+}
+let dl=null;Promise.resolve(window.claude?.use?.('downloads')).then(v=>{dl=v||null}).catch(()=>{});
+async function saveBlob(blob,name){
+  if(dl){await dl.save({filename:name,data:blob});return 'Gemt.'}
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return 'Vælg Gem billede for at lægge det i Fotos.'}catch(e){if(e.name==='AbortError')return ''}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();return 'Billedet er downloadet.'}
+$('bSave').onclick=async()=>{if(!outBlob)return;try{$('saveHint').textContent=await saveBlob(outBlob,'gramview-preview.png')}catch(e){$('saveHint').textContent='Det lykkedes ikke. Hold fingeren på billedet og vælg Gem.'}};
+$('bNew').onclick=()=>{S.imgs=[];S.sel=-1;S.pins=0;S.shot=null;S.shotBlob=null;$('fShot').value='';show('home')};
+
+/* ---------- navigation ---------- */
+const titles=['Profil','Grid','Fastgjorte','Nye billeder','Gem'];
+function updNav(){const s=S.step;$('bBack').textContent=s===1?'Menu':'Tilbage';
+  $('bNext').disabled=(s===1&&!S.shot)||(s===4&&!S.imgs.length)||s===5;
+  $('bNext').textContent=s===4?'Se det færdige feed':s===5?'Færdig':'Næste'}
+function go(n){S.step=n;document.body.dataset.v='feed';document.querySelectorAll('.step').forEach(el=>el.classList.toggle('on',el.id==='s'+n));
+  document.querySelectorAll('#bar i').forEach((el,i)=>el.classList.toggle('on',i<n));$('cnt').textContent=`Trin ${n} af 5 · ${titles[n-1]}`;
+  if(n===2){syncGridCtl();drawGrid()}if(n===3)syncPins();if(n===4)renderStrip();if(n===5)renderFinal();
+  updNav();scrollTo({top:0,behavior:'smooth'})}
+$('bNext').onclick=()=>{if(S.step<5)go(S.step+1)};
+
+/* ---------- menu ---------- */
+function show(v){
+  if(v==='feed'){go(S.step||1);return}
+  document.body.dataset.v=v;document.querySelectorAll('.step').forEach(el=>el.classList.toggle('on',el.id===(v==='post'?'p1':'home')));
+  $('cnt').textContent=v==='post'?'Opslag-preview':'';if(v==='post')renderP();scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+$('bHome').onclick=$('bMenu').onclick=()=>show('home');
+
+/* ---------- opslag-preview (karrusel) ---------- */
+const P={imgs:[],sel:-1,ratio:'4/5',name:'',cap:''};
+let pT;const persistP=()=>{clearTimeout(pT);pT=setTimeout(()=>kv(1,{imgs:P.imgs.map(i=>({blob:i.blob,fx:i.fx,fy:i.fy})),ratio:P.ratio,name:P.name,cap:P.cap},'post'),400)};
+const pos=m=>`${(m.fx*100).toFixed(1)}% ${(m.fy*100).toFixed(1)}%`;
+function renderP(){
+  const n=P.imgs.length;
+  $('pstrip').innerHTML=P.imgs.map((m,i)=>`<button class="thumb${i===P.sel?' sel':''}" data-i="${i}" aria-label="Billede ${i+1}"><img src="${m.url}" alt="" style="object-position:${pos(m)}"><span>${i+1}</span></button>`).join('')+
+    (n<10?`<label class="add" aria-label="Tilføj billeder">+<input type="file" accept="image/*" multiple id="pAdd"></label>`:'');
+  if(n<10)$('pAdd').onchange=e=>addP(e.target.files);
+  $('pcnt').textContent=`${n} af 10`;
+  const m=P.imgs[P.sel];$('pedit').classList.toggle('on',!!m);if(m){$('pFy').value=m.fy*100;$('pFx').value=m.fx*100}
+  document.querySelectorAll('#pRatio button').forEach(b=>b.classList.toggle('on',b.dataset.v===P.ratio));
+  $('car').innerHTML=n?P.imgs.map((m,i)=>`<div class="slide" style="aspect-ratio:${P.ratio}"><img src="${m.url}" alt="Billede ${i+1}" style="object-position:${pos(m)}"></div>`).join('')
+    :`<div class="slide" style="aspect-ratio:${P.ratio}">Dine billeder vises her</div>`;
+  $('dots').innerHTML=n>1?P.imgs.map(()=>'<i></i>').join(''):'';
+  $('pName').textContent=P.name||'dit_brugernavn';
+  $('pCapt').innerHTML='';if(P.cap){const b=document.createElement('b');b.textContent=(P.name||'dit_brugernavn')+' ';b.style.fontWeight=600;$('pCapt').append(b,document.createTextNode(P.cap))}
+  $('cover').hidden=!n;if(n){$('coverImg').src=P.imgs[0].url;$('coverImg').style.objectPosition=pos(P.imgs[0])}
+  $('pSave').disabled=!n;$('sheet').hidden=true;
+  const keep=P.keepIdx||0;P.keepIdx=null;$('car').scrollLeft=keep*$('car').clientWidth;carUpd();
+}
+function carUpd(){const c=$('car'),n=P.imgs.length,i=Math.min(n-1,Math.max(0,Math.round(c.scrollLeft/Math.max(1,c.clientWidth))));
+  $('pBadge').hidden=n<2;$('pBadge').textContent=`${i+1}/${n}`;
+  $('aL').hidden=n<2||i===0;$('aR').hidden=n<2||i===n-1;
+  document.querySelectorAll('#dots i').forEach((d,k)=>d.classList.toggle('on',k===i))}
+const carGo=d=>{const c=$('car');const i=Math.round(c.scrollLeft/c.clientWidth)+d;c.scrollTo({left:i*c.clientWidth,behavior:'smooth'})};
+$('car').addEventListener('scroll',carUpd,{passive:true});
+$('aL').onclick=()=>carGo(-1);$('aR').onclick=()=>carGo(1);
+$('car').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){carGo(-1);e.preventDefault()}if(e.key==='ArrowRight'){carGo(1);e.preventDefault()}});
+const showSlide=i=>{P.keepIdx=Math.max(0,i)};
+async function addP(files){const room=10-P.imgs.length,list=[...files];
+  $('perr').hidden=list.length<=room;$('perr').textContent=`Et opslag kan højst have 10 billeder. De første ${room} er lagt ind.`;
+  for(const f of list.slice(0,room)){try{const el=await loadImg(f);P.imgs.push({id:uid++,blob:f,el,url:el.src,fx:.5,fy:.5})}catch(e){}}
+  if(P.sel<0&&P.imgs.length)P.sel=0;renderP();persistP()}
+$('pstrip').addEventListener('click',e=>{const b=e.target.closest('.thumb');if(!b)return;const i=+b.dataset.i;P.sel=P.sel===i?-1:i;if(P.sel>=0)showSlide(i);else showSlide(Math.round($('car').scrollLeft/$('car').clientWidth));renderP()});
+if(window.Sortable)Sortable.create($('pstrip'),{animation:150,delay:150,delayOnTouchOnly:true,draggable:'.thumb',ghostClass:'ghost',
+  onEnd:e=>{if(e.oldIndex===e.newIndex)return;const selId=P.imgs[P.sel]?.id;const [m]=P.imgs.splice(e.oldIndex,1);P.imgs.splice(e.newIndex,0,m);P.sel=P.imgs.findIndex(v=>v.id===selId);showSlide(e.newIndex);renderP();persistP()}});
+const pmv=d=>{const i=P.sel,j=i+d;if(i<0||j<0||j>=P.imgs.length)return;[P.imgs[i],P.imgs[j]]=[P.imgs[j],P.imgs[i]];P.sel=j;showSlide(j);renderP();persistP()};
+$('pL').onclick=()=>pmv(-1);$('pR').onclick=()=>pmv(1);
+$('pDel').onclick=()=>{if(P.sel<0)return;P.imgs.splice(P.sel,1);P.sel=Math.min(P.sel,P.imgs.length-1);showSlide(P.sel);renderP();persistP()};
+const pAdj=(k,v)=>{const m=P.imgs[P.sel];if(!m)return;m[k]=v/100;const p=pos(m);
+  const t=$('pstrip').children[P.sel]?.querySelector('img');if(t)t.style.objectPosition=p;
+  const s=$('car').children[P.sel]?.querySelector('img');if(s)s.style.objectPosition=p;
+  if(P.sel===0)$('coverImg').style.objectPosition=p;persistP()};
+$('pFy').oninput=e=>{pAdj('fy',+e.target.value);showSlide(P.sel);$('car').scrollLeft=P.sel*$('car').clientWidth};
+$('pFx').oninput=e=>{pAdj('fx',+e.target.value);$('car').scrollLeft=P.sel*$('car').clientWidth};
+$('pRatio').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.ratio=b.dataset.v;showSlide(Math.round($('car').scrollLeft/$('car').clientWidth));renderP();persistP()};
+$('iName').oninput=e=>{P.name=e.target.value.trim().replace(/^@/,'');$('pName').textContent=P.name||'dit_brugernavn';renderCap();persistP()};
+$('iCap').oninput=e=>{P.cap=e.target.value;renderCap();persistP()};
+function renderCap(){$('pCapt').innerHTML='';if(P.cap){const b=document.createElement('b');b.textContent=(P.name||'dit_brugernavn')+' ';b.style.fontWeight=600;$('pCapt').append(b,document.createTextNode(P.cap))}}
+let sheetBlob=null;
+$('pSave').onclick=async()=>{
+  const n=P.imgs.length;if(!n)return;const [rw,rh]=P.ratio.split('/').map(Number),w=420,h=Math.round(w*rh/rw),gap=16,pad=28;
+  const cv=document.createElement('canvas');cv.width=pad*2+n*w+(n-1)*gap;cv.height=pad*2+h;const x=cv.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,cv.height);gr.addColorStop(0,'#1A1919');gr.addColorStop(.6,'#3a1824');gr.addColorStop(1,'#6E1E3B');x.fillStyle=gr;x.fillRect(0,0,cv.width,cv.height);
+  P.imgs.forEach((m,i)=>{const im=m.el,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(w/iw,h/ih),sw=w/k,sh=h/k,dx=pad+i*(w+gap);
+    x.drawImage(im,(iw-sw)*m.fx,(ih-sh)*m.fy,sw,sh,dx,pad,w,h);
+    x.fillStyle='#E8DFD0';x.beginPath();x.arc(dx+30,pad+30,20,0,7);x.fill();x.fillStyle='#6E1E3B';x.font='700 20px Archivo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(i+1),dx+30,pad+31)});
+  cv.toBlob(async b=>{sheetBlob=b;$('sheetImg').src=URL.createObjectURL(b);$('sheet').hidden=false;
+    try{$('pHint').textContent=await saveBlob(b,'gramview-opslag.png')}catch(e){$('pHint').textContent='Hold fingeren på oversigten og vælg Gem.'}},'image/png')};
+kv(0,null,'post').then(async d=>{if(!d)return;P.ratio=d.ratio||'4/5';P.name=d.name||'';P.cap=d.cap||'';$('iName').value=P.name;$('iCap').value=P.cap;
+  for(const m of d.imgs||[]){try{const el=await loadImg(m.blob);P.imgs.push({id:uid++,blob:m.blob,el,url:el.src,fx:m.fx,fy:m.fy})}catch(e){}}
+  if(P.imgs.length&&P.sel<0)P.sel=0;if(document.body.dataset.v==='post')renderP()});
+$('bBack').onclick=()=>{if(S.step>1)go(S.step-1);else show('home')};
+updNav();show('home');
+}
+</script>
+</body>
+</html>
